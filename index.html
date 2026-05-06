@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>آلة حاسبة مستقبلية ذكية</title>
+  <style>
+    :root{
+      --bg1:#050816;
+      --bg2:#0b1630;
+      --glass:rgba(13, 20, 42, 0.62);
+      --glass2:rgba(255,255,255,0.08);
+      --line:rgba(173, 210, 255, 0.16);
+      --text:#eaf3ff;
+      --muted:#9fb4d1;
+      --accent:#7cf7ff;
+      --accent2:#a78bfa;
+      --danger:#ff7aa2;
+      --shadow: 0 20px 80px rgba(0,0,0,0.35);
+      --radius: 28px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, "Segoe UI", Tahoma, Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(124,247,255,0.15), transparent 24%),
+        radial-gradient(circle at 80% 10%, rgba(167,139,250,0.18), transparent 22%),
+        radial-gradient(circle at 80% 90%, rgba(62, 180, 255, 0.12), transparent 20%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      overflow-x:hidden;
+    }
+    .bg-grid{
+      position:fixed; inset:0; pointer-events:none; opacity:.16;
+      background-image:
+        linear-gradient(rgba(124,247,255,.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,247,255,.14) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 100%);
+    }
+    .orb{
+      position:fixed; width:320px; height:320px; border-radius:50%;
+      filter: blur(40px); opacity:.22; pointer-events:none;
+      background: radial-gradient(circle, rgba(124,247,255,.9), rgba(124,247,255,0));
+      animation: drift 12s ease-in-out infinite;
+    }
+    .orb.o2{right:-80px; top:120px; background:radial-gradient(circle, rgba(167,139,250,.8), rgba(167,139,250,0)); animation-duration:15s}
+    .orb.o1{left:-100px; bottom:-80px}
+    @keyframes drift{
+      0%,100%{transform:translate(0,0) scale(1)}
+      50%{transform:translate(30px,-25px) scale(1.12)}
+    }
+    .wrap{
+      min-height:100%;
+      display:grid;
+      place-items:center;
+      padding:24px;
+    }
+    .app{
+      width:min(1280px, 100%);
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:18px;
+      padding:18px;
+      border:1px solid var(--line);
+      border-radius:calc(var(--radius) + 6px);
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+    .panel{
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      background: linear-gradient(180deg, rgba(9,14,30,.8), rgba(8,12,25,.55));
+      backdrop-filter: blur(18px);
+      overflow:hidden;
+      position:relative;
+    }
+    .panel::before{
+      content:"";
+      position:absolute; inset:0;
+      background: linear-gradient(120deg, transparent 0%, rgba(124,247,255,.07) 50%, transparent 100%);
+      transform: translateX(-100%);
+      animation: sheen 8s linear infinite;
+      pointer-events:none;
+    }
+    @keyframes sheen{to{transform:translateX(100%)}}
+    .header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      padding:18px 18px 12px;
+      border-bottom:1px solid var(--line);
+    }
+    .brand{
+      display:flex; flex-direction:column; gap:4px;
+    }
+    .brand .title{
+      font-size:1.1rem; font-weight:800; letter-spacing:.2px;
+    }
+    .brand .subtitle{
+      color:var(--muted); font-size:.88rem;
+    }
+    .status{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:flex-end;
+      color:var(--muted); font-size:.82rem;
+    }
+    .chip{
+      padding:8px 12px;
+      border:1px solid var(--line);
+      border-radius:999px;
+      background: rgba(255,255,255,0.04);
+    }
+    .display{
+      padding:18px;
+    }
+    .expr{
+      min-height:30px;
+      color:var(--muted);
+      font-size:1rem;
+      word-break:break-all;
+      line-height:1.6;
+      text-align:left;
+      direction:ltr;
+    }
+    .result{
+      margin-top:8px;
+      font-size:clamp(2rem, 5vw, 4.3rem);
+      font-weight:800;
+      letter-spacing:-.03em;
+      text-align:left;
+      direction:ltr;
+      line-height:1.05;
+      text-shadow: 0 0 18px rgba(124,247,255,.08);
+      word-break:break-word;
+    }
+    .hintline{
+      margin-top:12px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      color:var(--muted);
+      font-size:.86rem;
+    }
+    .modebar{
+      display:flex; gap:10px; flex-wrap:wrap;
+      padding:0 18px 18px;
+    }
+    .toggle{
+      cursor:pointer;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,0.04);
+      color:var(--text);
+      border-radius:999px;
+      padding:10px 14px;
+      font-size:.9rem;
+      transition:.2s transform, .2s background, .2s border-color;
+      user-select:none;
+    }
+    .toggle:hover{transform:translateY(-1px); border-color:rgba(124,247,255,.35)}
+    .toggle.active{
+      background: linear-gradient(135deg, rgba(124,247,255,.18), rgba(167,139,250,.18));
+      border-color: rgba(124,247,255,.35);
+      box-shadow: 0 0 0 1px rgba(124,247,255,.12) inset;
+    }
+    .keys{
+      padding:18px;
+      display:grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap:10px;
+    }
+    button.key{
+      appearance:none;
+      border:none;
+      border-radius:18px;
+      padding:16px 10px;
+      min-height:58px;
+      font-size:1rem;
+      font-weight:700;
+      color:var(--text);
+      background: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.04));
+      border:1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 10px 24px rgba(0,0,0,.15);
+      cursor:pointer;
+      transition: .18s transform, .18s border-color, .18s background, .18s box-shadow;
+      user-select:none;
+    }
+    button.key:hover{transform:translateY(-2px); border-color:rgba(124,247,255,.28)}
+    button.key:active{transform:translateY(0px) scale(.99)}
+    .op{background: linear-gradient(180deg, rgba(124,247,255,0.18), rgba(124,247,255,0.06));}
+    .fn{background: linear-gradient(180deg, rgba(167,139,250,0.18), rgba(167,139,250,0.06));}
+    .danger{background: linear-gradient(180deg, rgba(255,122,162,0.22), rgba(255,122,162,0.08));}
+    .equals{
+      grid-column: span 2;
+      background: linear-gradient(135deg, rgba(124,247,255,0.28), rgba(167,139,250,0.28));
+      box-shadow: 0 18px 40px rgba(124,247,255,.12);
+    }
+    .wide{grid-column: span 2;}
+    .side{
+      display:grid;
+      grid-template-rows:auto 1fr auto;
+    }
+    .side .content{
+      padding:18px;
+      display:grid;
+      gap:14px;
+      min-height:100%;
+    }
+    .card{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,0.04);
+      border-radius:22px;
+      padding:14px;
+    }
+    .card h3{
+      margin:0 0 10px;
+      font-size:1rem;
+    }
+    .card p,.card div{
+      margin:0;
+      color:var(--muted);
+      line-height:1.7;
+      font-size:.93rem;
+    }
+    .stack{
+      display:grid;
+      gap:10px;
+    }
+    .history{
+      max-height:310px;
+      overflow:auto;
+      display:grid;
+      gap:10px;
+      padding-right:2px;
+    }
+    .history-item{
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(0,0,0,.18);
+      border-radius:16px;
+      padding:12px;
+      cursor:pointer;
+      transition:.16s transform,.16s border-color;
+    }
+    .history-item:hover{transform:translateY(-1px); border-color:rgba(124,247,255,.26)}
+    .history-item .q{
+      direction:ltr;
+      text-align:left;
+      color:#d8e6fb;
+      word-break:break-all;
+    }
+    .history-item .a{
+      direction:ltr;
+      text-align:left;
+      color:var(--accent);
+      font-weight:800;
+      margin-top:6px;
+      word-break:break-all;
+    }
+    .mini{
+      display:flex; gap:10px; flex-wrap:wrap;
+    }
+    .mini button{
+      flex:1 1 110px;
+      padding:12px 10px;
+      border-radius:16px;
+      min-height:46px;
+    }
+    .footer{
+      padding:14px 18px 18px;
+      border-top:1px solid var(--line);
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      color:var(--muted);
+      font-size:.86rem;
+    }
+    .tooltip{
+      position:fixed;
+      left:18px;
+      bottom:18px;
+      padding:10px 14px;
+      border-radius:14px;
+      background: rgba(0,0,0,.45);
+      border:1px solid rgba(255,255,255,.12);
+      color:#fff;
+      font-size:.9rem;
+      backdrop-filter: blur(10px);
+      opacity:0;
+      transform: translateY(8px);
+      pointer-events:none;
+      transition:.25s opacity,.25s transform;
+    }
+    .tooltip.show{opacity:1; transform:translateY(0)}
+    @media (max-width: 980px){
+      .app{grid-template-columns:1fr}
+      .keys{grid-template-columns: repeat(4, 1fr)}
+      .side{grid-template-rows:auto auto auto}
+    }
+    @media (max-width: 560px){
+      .wrap{padding:10px}
+      .app{padding:12px}
+      .header,.display,.modebar,.keys,.side .content,.footer{padding-left:12px;padding-right:12px}
+      .keys{grid-template-columns: repeat(3, 1fr)}
+      .equals,.wide{grid-column: span 2}
+    }
+    .pulse{
+      animation:pulse .18s ease-out;
+    }
+    @keyframes pulse{
+      from{transform:scale(.98)}
+      to{transform:scale(1)}
+    }
+    .small-label{
+      font-size:.78rem;
+      color:var(--muted);
+      margin-top:6px;
+    }
+    .kv{
+      display:grid;
+      grid-template-columns:1fr auto;
+      gap:10px;
+      align-items:center;
+      font-size:.92rem;
+    }
+    .kv strong{color:var(--text)}
+    .mono{font-variant-numeric: tabular-nums}
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+
+  <div class="wrap">
+    <div class="app">
+      <section class="panel">
+        <div class="header">
+          <div class="brand">
+            <div class="title">NEBULA 950</div>
+            <div class="subtitle">آلة حاسبة مستقبلية ذكية — علمي + برمجة + ذاكرة + سجل</div>
+          </div>
+          <div class="status">
+            <span class="chip" id="angleChip">DEG</span>
+            <span class="chip" id="smartChip">SMART ON</span>
+            <span class="chip" id="memChip">M = 0</span>
+          </div>
+        </div>
+
+        <div class="display">
+          <div class="expr mono" id="expression">0</div>
+          <div class="result mono" id="result">0</div>
+          <div class="hintline">
+            <span>Enter = يساوي</span>
+            <span>Backspace = حذف</span>
+            <span>Esc = مسح</span>
+            <span>Shift+2 = π</span>
+          </div>
+        </div>
+
+        <div class="modebar">
+          <div class="toggle active" id="degBtn">Degrees</div>
+          <div class="toggle" id="radBtn">Radians</div>
+          <div class="toggle active" id="smartBtn">Smart Preview</div>
+          <div class="toggle" id="themeBtn">Aurora Theme</div>
+        </div>
+
+        <div class="keys">
+          <button class="key danger" data-action="clear">AC</button>
+          <button class="key" data-action="back">⌫</button>
+          <button class="key fn" data-insert="(">(</button>
+          <button class="key fn" data-insert=")">)</button>
+          <button class="key fn" data-insert="%">%</button>
+          <button class="key op" data-insert="/">÷</button>
+
+          <button class="key fn" data-insert="sin(">sin</button>
+          <button class="key fn" data-insert="cos(">cos</button>
+          <button class="key fn" data-insert="tan(">tan</button>
+          <button class="key fn" data-insert="sqrt(">√</button>
+          <button class="key fn" data-insert="pi">π</button>
+          <button class="key op" data-insert="*">×</button>
+
+          <button class="key fn" data-insert="asin(">asin</button>
+          <button class="key fn" data-insert="acos(">acos</button>
+          <button class="key fn" data-insert="atan(">atan</button>
+          <button class="key fn" data-insert="ln(">ln</button>
+          <button class="key fn" data-insert="log(">log</button>
+          <button class="key op" data-insert="-">−</button>
+
+          <button class="key" data-insert="7">7</button>
+          <button class="key" data-insert="8">8</button>
+          <button class="key" data-insert="9">9</button>
+          <button class="key fn" data-insert="^">xʸ</button>
+          <button class="key fn" data-insert="!">n!</button>
+          <button class="key op" data-insert="+">+</button>
+
+          <button class="key" data-insert="4">4</button>
+          <button class="key" data-insert="5">5</button>
+          <button class="key" data-insert="6">6</button>
+          <button class="key fn" data-insert="ans">ANS</button>
+          <button class="key fn" data-insert="exp(">eˣ</button>
+          <button class="key equals wide" data-action="equals">=</button>
+
+          <button class="key" data-insert="1">1</button>
+          <button class="key" data-insert="2">2</button>
+          <button class="key" data-insert="3">3</button>
+          <button class="key fn" data-action="memoryAdd">M+</button>
+          <button class="key fn" data-action="memorySub">M-</button>
+          <button class="key fn" data-action="memoryRecall">MR</button>
+
+          <button class="key wide" data-insert="0">0</button>
+          <button class="key" data-insert=".">.</button>
+          <button class="key fn" data-action="memoryClear">MC</button>
+          <button class="key op" data-insert="e">e</button>
+        </div>
+      </section>
+
+      <aside class="panel side">
+        <div class="header">
+          <div class="brand">
+            <div class="title">الذكاء الفوري</div>
+            <div class="subtitle">تحليل التعبير قبل التنفيذ</div>
+          </div>
+          <div class="chip mono" id="liveBadge">READY</div>
+        </div>
+
+        <div class="content">
+          <div class="card">
+            <h3>المعاينة الذكية</h3>
+            <div class="kv"><strong>النتيجة المتوقعة</strong><span class="mono" id="smartPreview">0</span></div>
+            <div class="small-label">تتحدث مباشرة أثناء الكتابة.</div>
+          </div>
+
+          <div class="card">
+            <h3>المساعدة السريعة</h3>
+            <p>
+              اكتب أي تعبير رياضي، والآلة تتعامل مع الأقواس، الدوال العلمية، الزوايا،
+              والذاكرة. اضغط على أي نتيجة في السجل لإعادتها فورًا.
+            </p>
+          </div>
+
+          <div class="card">
+            <h3>السجل</h3>
+            <div class="history" id="history"></div>
+          </div>
+
+          <div class="card">
+            <h3>اختصارات مفيدة</h3>
+            <div class="stack">
+              <div class="kv"><strong>تبديل الزوايا</strong><span>Deg / Rad</span></div>
+              <div class="kv"><strong>إعادة آخر نتيجة</strong><span>ANS</span></div>
+              <div class="kv"><strong>مسح كامل</strong><span>AC</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer">
+          <span>دعم لوحة المفاتيح بالكامل</span>
+          <span>واجهة زجاجية مستقبلية</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip">تم</div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+
+    const expressionEl = $("#expression");
+    const resultEl = $("#result");
+    const smartPreviewEl = $("#smartPreview");
+    const historyEl = $("#history");
+    const angleChip = $("#angleChip");
+    const smartChip = $("#smartChip");
+    const memChip = $("#memChip");
+    const liveBadge = $("#liveBadge");
+    const tooltip = $("#tooltip");
+
+    const degBtn = $("#degBtn");
+    const radBtn = $("#radBtn");
+    const smartBtn = $("#smartBtn");
+    const themeBtn = $("#themeBtn");
+
+    let expression = "";
+    let lastAnswer = 0;
+    let memory = 0;
+    let degreeMode = true;
+    let smartPreviewOn = true;
+    let darkTheme = true;
+    const history = [];
+
+    function showTip(msg){
+      tooltip.textContent = msg;
+      tooltip.classList.add("show");
+      clearTimeout(showTip._t);
+      showTip._t = setTimeout(()=>tooltip.classList.remove("show"), 1200);
+    }
+
+    function formatNumber(n){
+      if (typeof n !== "number" || !isFinite(n)) return "Error";
+      if (Number.isInteger(n)) return String(n);
+      const abs = Math.abs(n);
+      if ((abs !== 0 && abs < 1e-8) || abs >= 1e12) {
+        return n.toExponential(10).replace(/\.?0+e/, "e");
+      }
+      let s = n.toFixed(12);
+      s = s.replace(/\.?0+$/, "");
+      return s;
+    }
+
+    function factor(n){
+      if (!Number.isFinite(n) || n < 0 || Math.floor(n) !== n) throw new Error("Factorial needs a non-negative integer");
+      let r = 1;
+      for (let i = 2; i <= n; i++) r *= i;
+      return r;
+    }
+
+    function toRad(x){ return degreeMode ? x * Math.PI / 180 : x; }
+    function fromRad(x){ return degreeMode ? x * 180 / Math.PI : x; }
+
+    function tokenize(expr){
+      const tokens = [];
+      let i = 0;
+
+      const isDigit = c => /[0-9]/.test(c);
+      const isAlpha = c => /[a-zA-Z_]/.test(c);
+
+      while (i < expr.length) {
+        const c = expr[i];
+        if (/\s/.test(c)) { i++; continue; }
+
+        if (isDigit(c) || c === ".") {
+          let num = c; i++;
+          while (i < expr.length && /[0-9.]/.test(expr[i])) { num += expr[i++]; }
+          if ((num.match(/\./g) || []).length > 1) throw new Error("Invalid number");
+          tokens.push({type:"number", value: parseFloat(num)});
+          continue;
+        }
+
+        if (isAlpha(c)) {
+          let name = c; i++;
+          while (i < expr.length && /[a-zA-Z0-9_]/.test(expr[i])) { name += expr[i++]; }
+          tokens.push({type:"name", value: name.toLowerCase()});
+          continue;
+        }
+
+        if ("+-*/^(),!%".includes(c)) {
+          tokens.push({type:"op", value:c});
+          i++;
+          continue;
+        }
+
+        throw new Error("Unknown character: " + c);
+      }
+      return tokens;
+    }
+
+    const precedence = {
+      "u+": 5, "u-": 5,
+      "!": 6,
+      "%": 6,
+      "^": 4,
+      "*": 3, "/": 3,
+      "+": 2, "-": 2
+    };
+
+    const rightAssociative = new Set(["^","u+","u-"]);
+
+    const functions = {
+      sin: x => Math.sin(toRad(x)),
+      cos: x => Math.cos(toRad(x)),
+      tan: x => Math.tan(toRad(x)),
+      asin: x => fromRad(Math.asin(x)),
+      acos: x => fromRad(Math.acos(x)),
+      atan: x => fromRad(Math.atan(x)),
+      sqrt: x => Math.sqrt(x),
+      abs: x => Math.abs(x),
+      ln: x => Math.log(x),
+      log: x => Math.log10(x),
+      exp: x => Math.exp(x),
+      floor: x => Math.floor(x),
+      ceil: x => Math.ceil(x),
+      round: x => Math.round(x)
+    };
+
+    function toRPN(tokens){
+      const output = [];
+      const stack = [];
+      let prev = null;
+
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+
+        if (t.type === "number") {
+          output.push(t);
+          prev = t;
+          continue;
+        }
+
+        if (t.type === "name") {
+          const next = tokens[i+1];
+          if (next && next.type === "op" && next.value === "(") {
+            stack.push({type:"func", value:t.value});
+          } else {
+            output.push(t);
+          }
+          prev = t;
+          continue;
+        }
+
+        if (t.type === "op") {
+          if (t.value === "(") {
+            stack.push(t);
+            prev = t;
+            continue;
+          }
+
+          if (t.value === ")") {
+            while (stack.length && stack[stack.length - 1].value !== "(") output.push(stack.pop());
+            if (!stack.length) throw new Error("Mismatched parentheses");
+            stack.pop();
+            if (stack.length && stack[stack.length - 1].type === "func") output.push(stack.pop());
+            prev = t;
+            continue;
+          }
+
+          if (t.value === ",") {
+            while (stack.length && stack[stack.length - 1].value !== "(") output.push(stack.pop());
+            if (!stack.length) throw new Error("Misplaced comma");
+            prev = t;
+            continue;
+          }
+
+          let op = t.value;
+          if ((op === "+" || op === "-") && (!prev || (prev.type === "op" && prev.value !== ")" && prev.value !== "!") || (prev.type === "name" && !(tokens[i-1] && tokens[i-1].type === "op" && tokens[i-1].value === ")")))) {
+            op = op === "+" ? "u+" : "u-";
+          }
+
+          while (stack.length) {
+            const top = stack[stack.length - 1];
+            if (top.type === "func") { output.push(stack.pop()); continue; }
+            if (top.type !== "op") break;
+            if (top.value === "(") break;
+
+            const p1 = precedence[op] ?? 0;
+            const p2 = precedence[top.value] ?? 0;
+            const shouldPop = rightAssociative.has(op) ? p1 < p2 : p1 <= p2;
+            if (shouldPop) output.push(stack.pop());
+            else break;
+          }
+          stack.push({type:"op", value:op});
+          prev = t;
+          continue;
+        }
+      }
+
+      while (stack.length) {
+        const t = stack.pop();
+        if (t.value === "(" || t.value === ")") throw new Error("Mismatched parentheses");
+        output.push(t);
+      }
+      return output;
+    }
+
+    function evaluate(expr){
+      const tokens = tokenize(expr);
+      const rpn = toRPN(tokens);
+      const stack = [];
+
+      for (const t of rpn) {
+        if (t.type === "number") {
+          stack.push(t.value);
+          continue;
+        }
+
+        if (t.type === "name") {
+          const name = t.value;
+          if (name === "pi") stack.push(Math.PI);
+          else if (name === "e") stack.push(Math.E);
+          else if (name === "ans") stack.push(lastAnswer);
+          else if (name === "m") stack.push(memory);
+          else if (functions[name]) {
+            const a = stack.pop();
+            if (a === undefined) throw new Error("Missing argument");
+            stack.push(functions[name](a));
+          } else {
+            throw new Error("Unknown identifier: " + name);
+          }
+          continue;
+        }
+
+        const op = t.value;
+        if (op === "u+" || op === "u-") {
+          const a = stack.pop();
+          if (a === undefined) throw new Error("Missing operand");
+          stack.push(op === "u+" ? +a : -a);
+          continue;
+        }
+
+        if (op === "!" || op === "%") {
+          const a = stack.pop();
+          if (a === undefined) throw new Error("Missing operand");
+          stack.push(op === "!" ? factor(a) : a / 100);
+          continue;
+        }
+
+        const b = stack.pop();
+        const a = stack.pop();
+        if (a === undefined || b === undefined) throw new Error("Missing operand");
+
+        switch (op) {
+          case "+": stack.push(a + b); break;
+          case "-": stack.push(a - b); break;
+          case "*": stack.push(a * b); break;
+          case "/": stack.push(a / b); break;
+          case "^": stack.push(Math.pow(a, b)); break;
+          default: throw new Error("Unknown operator");
+        }
+      }
+
+      if (stack.length !== 1) throw new Error("Invalid expression");
+      return stack[0];
+    }
+
+    function sanitizeInput(str){
+      return str
+        .replaceAll("×", "*")
+        .replaceAll("÷", "/")
+        .replaceAll("−", "-")
+        .replaceAll("π", "pi")
+        .replaceAll("√", "sqrt(");
+    }
+
+    function updateUI(){
+      expressionEl.textContent = expression || "0";
+      memChip.textContent = `M = ${formatNumber(memory)}`;
+      angleChip.textContent = degreeMode ? "DEG" : "RAD";
+      smartChip.textContent = smartPreviewOn ? "SMART ON" : "SMART OFF";
+      liveBadge.textContent = smartPreviewOn ? "ANALYZING" : "READY";
+
+      if (smartPreviewOn && expression.trim()) {
+        try {
+          const value = evaluate(sanitizeInput(expression));
+          smartPreviewEl.textContent = formatNumber(value);
+          resultEl.textContent = formatNumber(value);
+        } catch {
+          smartPreviewEl.textContent = "—";
+          resultEl.textContent = "…";
+        }
+      } else {
+        smartPreviewEl.textContent = "0";
+        resultEl.textContent = formatNumber(lastAnswer);
+      }
+    }
+
+    function appendHistory(q, a){
+      history.unshift({q, a});
+      if (history.length > 8) history.pop();
+      renderHistory();
+    }
+
+    function renderHistory(){
+      historyEl.innerHTML = "";
+      if (!history.length) {
+        historyEl.innerHTML = '<div class="card" style="padding:12px;border-radius:16px">لا يوجد سجل بعد</div>';
+        return;
+      }
+      for (const item of history) {
+        const div = document.createElement("div");
+        div.className = "history-item";
+        div.innerHTML = `<div class="q mono">${escapeHtml(item.q)}</div><div class="a mono">${escapeHtml(item.a)}</div>`;
+        div.addEventListener("click", () => {
+          expression = item.q;
+          updateUI();
+          showTip("تم استرجاع التعبير");
+        });
+        historyEl.appendChild(div);
+      }
+    }
+
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    function insertText(text){
+      expression += text;
+      pulseKeys();
+      updateUI();
+    }
+
+    function pulseKeys(){
+      document.querySelectorAll(".key").forEach(k => {
+        k.classList.remove("pulse");
+        void k.offsetWidth;
+      });
+    }
+
+    function clearAll(){
+      expression = "";
+      updateUI();
+      showTip("تم المسح");
+    }
+
+    function backspace(){
+      expression = expression.slice(0, -1);
+      updateUI();
+    }
+
+    function compute(){
+      const raw = sanitizeInput(expression);
+      if (!raw.trim()) return;
+      try {
+        const value = evaluate(raw);
+        const out = formatNumber(value);
+        lastAnswer = value;
+        resultEl.textContent = out;
+        smartPreviewEl.textContent = out;
+        appendHistory(expression, out);
+        expression = out;
+        showTip("تم الحساب");
+      } catch (e) {
+        resultEl.textContent = "Error";
+        smartPreviewEl.textContent = "Error";
+        showTip("خطأ في التعبير");
+      }
+      updateUI();
+    }
+
+    function memoryAdd(){
+      try{
+        const v = evaluate(sanitizeInput(expression || String(lastAnswer)));
+        memory += v;
+        updateUI();
+        showTip("M+");
+      } catch {
+        showTip("لا يمكن الإضافة");
+      }
+    }
+    function memorySub(){
+      try{
+        const v = evaluate(sanitizeInput(expression || String(lastAnswer)));
+        memory -= v;
+        updateUI();
+        showTip("M-");
+      } catch {
+        showTip("لا يمكن الطرح");
+      }
+    }
+    function memoryRecall(){
+      expression += formatNumber(memory);
+      updateUI();
+      showTip("استدعاء الذاكرة");
+    }
+    function memoryClear(){
+      memory = 0;
+      updateUI();
+      showTip("تم تصفير الذاكرة");
+    }
+
+    function smartPreviewToggle(){
+      smartPreviewOn = !smartPreviewOn;
+      smartBtn.classList.toggle("active", smartPreviewOn);
+      updateUI();
+      showTip(smartPreviewOn ? "Smart Preview ON" : "Smart Preview OFF");
+    }
+
+    function themeToggle(){
+      darkTheme = !darkTheme;
+      if (darkTheme) {
+        document.documentElement.style.setProperty("--bg1", "#050816");
+        document.documentElement.style.setProperty("--bg2", "#0b1630");
+        showTip("Aurora Theme");
+      } else {
+        document.documentElement.style.setProperty("--bg1", "#111827");
+        document.documentElement.style.setProperty("--bg2", "#1f2937");
+        showTip("Midnight Theme");
+      }
+    }
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button.key, .toggle");
+      if (!btn) return;
+
+      if (btn.dataset.insert) {
+        insertText(btn.dataset.insert);
+        return;
+      }
+      const action = btn.dataset.action;
+      if (action === "clear") return clearAll();
+      if (action === "back") return backspace();
+      if (action === "equals") return compute();
+      if (action === "memoryAdd") return memoryAdd();
+      if (action === "memorySub") return memorySub();
+      if (action === "memoryRecall") return memoryRecall();
+      if (action === "memoryClear") return memoryClear();
+    });
+
+    degBtn.addEventListener("click", () => {
+      degreeMode = true;
+      degBtn.classList.add("active");
+      radBtn.classList.remove("active");
+      updateUI();
+      showTip("Degrees");
+    });
+
+    radBtn.addEventListener("click", () => {
+      degreeMode = false;
+      radBtn.classList.add("active");
+      degBtn.classList.remove("active");
+      updateUI();
+      showTip("Radians");
+    });
+
+    smartBtn.addEventListener("click", smartPreviewToggle);
+    themeBtn.addEventListener("click", themeToggle);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); compute(); return; }
+      if (e.key === "Escape") { clearAll(); return; }
+      if (e.key === "Backspace") { backspace(); return; }
+      if (e.key === "Delete") { clearAll(); return; }
+      if (e.ctrlKey && e.key.toLowerCase() === "l") { e.preventDefault(); clearAll(); return; }
+
+      const map = {
+        "×":"*", "÷":"/", "−":"-", ",":"."
+      };
+
+      if (/^[0-9]$/.test(e.key)) return insertText(e.key);
+      if (["+", "-", "*", "/", "^", "(", ")", ".", "%"].includes(e.key)) return insertText(e.key);
+      if (e.key === "!" || e.key === "e") return insertText(e.key);
+      if (e.shiftKey && e.key === "2") { e.preventDefault(); return insertText("pi"); }
+
+      if (map[e.key]) return insertText(map[e.key]);
+      if (e.key.toLowerCase() === "m") return memoryRecall();
+      if (e.key.toLowerCase() === "r" && e.ctrlKey) { e.preventDefault(); return smartPreviewToggle(); }
+    });
+
+    // initialize
+    renderHistory();
+    updateUI();
+
+    // Decorative live data
+    setInterval(() => {
+      if (!smartPreviewOn && expression.trim()) {
+        liveBadge.textContent = "READY";
+      }
+    }, 1200);
+  </script>
+</body>
+</html>
